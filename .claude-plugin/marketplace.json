@@ -1,0 +1,21 @@
+{
+  "name": "claude-watch-video",
+  "description": "Let Claude watch videos: /watch a YouTube video, a Loom link or a local video file and ask about it, with timestamped answers. The Clipy watch plugin, installed straight from the Clipy repository.",
+  "owner": {
+    "name": "Clipy",
+    "url": "https://clipy.online"
+  },
+  "plugins": [
+    {
+      "name": "watch",
+      "source": {
+        "source": "git-subdir",
+        "url": "clipy-recorder/clipy",
+        "path": "plugins/watch"
+      },
+      "description": "/watch a YouTube video, a Loom link or a local video file, then ask about it. Answers cite timestamps.",
+      "category": "productivity",
+      "tags": ["video", "youtube", "loom", "transcript", "watch-video", "video-to-markdown", "arec"]
+    }
+  ]
+}

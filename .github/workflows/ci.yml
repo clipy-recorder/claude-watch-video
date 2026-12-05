@@ -1,0 +1,116 @@
+# Tests the installers on macOS, Linux and Windows, checks that /watch still
+# installs into a real Claude Code (and Codex), and checks the links.
+# No secrets, read-only token, every action pinned to a full commit SHA.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, so a change upstream (the Clipy marketplace, the CLI, Claude Code)
+    # that breaks the documented setup shows up here before a user hits it.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unix:
+    name: install.sh (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS ships bash 3.2, so this also keeps the script bash-3.2-safe.
+        os: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: shellcheck install.sh tests/install.test.sh
+      - name: Installer tests
+        run: bash tests/install.test.sh
+
+  windows:
+    name: install.ps1 (${{ matrix.shell }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [pwsh, powershell]
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: PSScriptAnalyzer
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $issues = Invoke-ScriptAnalyzer -Path install.ps1, tests/install.test.ps1 -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseApprovedVerbs, PSUseShouldProcessForStateChangingFunctions, PSReviewUnusedParameter
+          $issues | Format-Table -AutoSize | Out-String | Write-Host
+          if ($issues) { exit 1 }
+      - name: Installer tests
+        run: ${{ matrix.shell }} -NoProfile -ExecutionPolicy Bypass -File tests/install.test.ps1
+
+  end-to-end:
+    name: /watch installs for real
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Run install.sh the way the README says
+        run: cat install.sh | bash
+      - name: watch@clipy is installed and enabled
+        run: |
+          claude plugin list | tee plugins.txt
+          grep -A3 "> watch@clipy" plugins.txt | grep -q enabled || { echo "::error::watch@clipy is not enabled"; exit 1; }
+      - name: Re-running is safe
+        run: bash install.sh
+      - name: --agent codex writes the Codex skill
+        run: |
+          bash install.sh --agent codex
+          test -s "$HOME/.codex/skills/clipy/SKILL.md"
+      - name: This repo's marketplace validates and installs
+        run: |
+          claude plugin validate .
+          claude plugin marketplace add ./
+          claude plugin install watch@claude-watch-video
+          claude plugin list | grep -A3 "> watch@claude-watch-video" | grep -q enabled
+
+  links:
+    name: Check links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress
+            --accept 200,206,429
+            --exclude '^https://raw\.githubusercontent\.com/clipy-recorder/(claude-code-screen-recorder|claude-watch-video)/'
+            --exclude '^https://github\.com/clipy-recorder/(claude-code-screen-recorder|claude-watch-video)'
+            --exclude '^https://(www\.)?(x|linkedin|facebook)\.com'
+            --exclude '^https://(www\.)?npmjs\.com/'
+            --exclude '^https://github\.com/[^/]+/[^/]+/issues/new'
+            './**/*.md'
+          fail: true
