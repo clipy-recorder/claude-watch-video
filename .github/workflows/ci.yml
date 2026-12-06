@@ -56,7 +56,7 @@ jobs:
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: |
-          $issues = Invoke-ScriptAnalyzer -Path install.ps1, tests/install.test.ps1 -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseApprovedVerbs, PSUseShouldProcessForStateChangingFunctions, PSReviewUnusedParameter
+          $issues = @('install.ps1', 'tests/install.test.ps1') | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Severity Error, Warning -ExcludeRule PSAvoidUsingWriteHost, PSUseApprovedVerbs, PSUseShouldProcessForStateChangingFunctions, PSReviewUnusedParameter }
           $issues | Format-Table -AutoSize | Out-String | Write-Host
           if ($issues) { exit 1 }
       - name: Installer tests
@@ -80,7 +80,7 @@ jobs:
       - name: watch@clipy is installed and enabled
         run: |
           claude plugin list | tee plugins.txt
-          grep -A3 "> watch@clipy" plugins.txt | grep -q enabled || { echo "::error::watch@clipy is not enabled"; exit 1; }
+          grep -A3 "[[:space:]]watch@clipy\$" plugins.txt | grep -q enabled || { echo "::error::watch@clipy is not enabled"; exit 1; }
       - name: Re-running is safe
         run: bash install.sh
       - name: --agent codex writes the Codex skill
@@ -92,7 +92,7 @@ jobs:
           claude plugin validate .
           claude plugin marketplace add ./
           claude plugin install watch@claude-watch-video
-          claude plugin list | grep -A3 "> watch@claude-watch-video" | grep -q enabled
+          claude plugin list | grep -A3 "[[:space:]]watch@claude-watch-video\$" | grep -q enabled
 
   links:
     name: Check links
