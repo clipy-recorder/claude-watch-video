@@ -10,7 +10,7 @@
       "name": "watch",
       "source": {
         "source": "git-subdir",
-        "url": "clipy-recorder/clipy",
+        "url": "https://github.com/clipy-recorder/clipy.git",
         "path": "plugins/watch"
       },
       "description": "/watch a YouTube video, a Loom link or a local video file, then ask about it. Answers cite timestamps.",

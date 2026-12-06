@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Path $work | Out-Null
 $script:pass = 0
 $script:fail = 0
 
-function New-Stubs([string]$dir, [string]$nodeVersion, [bool]$withClaude = $true) {
+function New-Stub([string]$dir, [string]$nodeVersion, [bool]$withClaude = $true) {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     Set-Content -Path (Join-Path $dir 'node.cmd') -Encoding ASCII -Value "@echo off`r`nif ""%1""==""--version"" echo $nodeVersion"
     Set-Content -Path (Join-Path $dir 'npx.cmd') -Encoding ASCII -Value "@echo off`r`necho npx %*>>""%CALLS%"""
@@ -56,9 +56,9 @@ function Check([string]$name, [bool]$ok, $result) {
 }
 
 try {
-    $good = Join-Path $work 'good'; New-Stubs $good 'v22.11.0'
-    $old = Join-Path $work 'old'; New-Stubs $old 'v18.16.1'
-    $noClaude = Join-Path $work 'noclaude'; New-Stubs $noClaude 'v22.11.0' $false
+    $good = Join-Path $work 'good'; New-Stub $good 'v22.11.0'
+    $old = Join-Path $work 'old'; New-Stub $old 'v18.16.1'
+    $noClaude = Join-Path $work 'noclaude'; New-Stub $noClaude 'v22.11.0' $false
 
     $r = Invoke-Installer $good @()
     Check 'default exits 0' ($r.Code -eq 0) $r
