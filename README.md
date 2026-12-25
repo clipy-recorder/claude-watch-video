@@ -240,6 +240,17 @@ Codex, Cursor, Windsurf and OpenCode: use `--agent`. Gemini CLI: use the
 Yes, with the sibling repo [claude-code-screen-recorder](https://github.com/clipy-recorder/claude-code-screen-recorder):
 press Record, show Claude something while you talk, and press stop.
 
+## Learn more
+
+- [Can Claude watch videos?](https://clipy.online/learn/can-claude-watch-videos) What Claude takes today, and
+  what works instead.
+- [Let your AI agents watch videos](https://clipy.online/ai-watch-videos): the same thing for Codex, Cursor and
+  chat apps.
+- [Clipy for Claude Code](https://clipy.online/for/claude-code): show Claude your own screen.
+
+Want your own recordings to work this way too, with a link you can send to anyone?
+[Hosted Clipy](https://clipy.online) has a 7-day free trial, no card needed.
+
 ## Troubleshooting
 
 ```bash
